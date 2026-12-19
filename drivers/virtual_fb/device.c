@@ -52,6 +52,14 @@ static const struct br_tv_template_entry deviceTemplateEntries[] = {
 // clang-format off
 static const br_token insignificantMatchTokens[] = {
     BRT_VIRTUALFB_CALLBACKS_P,
+    /*
+     * The virtual framebuffer has no real display modes: the pixelmap is just
+     * memory, and DevicePixelmapVirtualFBAllocate() sizes it from the width and
+     * height that were asked for. Matching on the two fixed modes (320x200 and
+     * 640x480) would refuse any other size, e.g. a widescreen one.
+     */
+    BRT_WIDTH_I32,
+    BRT_HEIGHT_I32,
     BR_NULL_TOKEN,
 };
 
