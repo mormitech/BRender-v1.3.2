@@ -476,6 +476,28 @@ static void GEOMETRY_CALL V1Face_Render(struct br_geometry *self, struct br_rend
 }
 #endif
 
+/*
+ * The on-screen renderers do not clip, so a model whose bounding box is wrong (changed vertices without
+ * an update of the bounds, NaN in a matrix) would be drawn outside the colour and depth buffers.
+ * Such a face is left out. Written so that NaN counts as outside; the margin allows for rounding.
+ */
+static int VertexInView(struct br_renderer *renderer, brp_vertex *v)
+{
+	br_scalar x = v->comp[C_SX] - renderer->state.cache.comp_offsets[C_SX];
+	br_scalar y = v->comp[C_SY] - renderer->state.cache.comp_offsets[C_SY];
+	br_scalar mx = BR_ABS(renderer->state.cache.comp_scales[C_SX]) + BR_SCALAR(0.25);
+	br_scalar my = BR_ABS(renderer->state.cache.comp_scales[C_SY]) + BR_SCALAR(0.25);
+
+	return x >= -mx && x <= mx && y >= -my && y <= my;
+}
+
+static int FaceInView(struct br_renderer *renderer, br_uint_16 *fp_vertices)
+{
+	return VertexInView(renderer, rend.temp_vertices+fp_vertices[0]) &&
+		VertexInView(renderer, rend.temp_vertices+fp_vertices[1]) &&
+		VertexInView(renderer, rend.temp_vertices+fp_vertices[2]);
+}
+
 #ifndef V1Face_OS_Render
 void GEOMETRY_CALL V1Face_OS_Render(struct br_geometry *self, struct br_renderer *renderer)
 {
@@ -492,7 +514,7 @@ void GEOMETRY_CALL V1Face_OS_Render(struct br_geometry *self, struct br_renderer
 	 * Go through each face in loop
 	 */
 	for(f=0; f < rend.nfaces; f++,fp_vertices++, fp_edges++, fp_eqn++, tfp++) {
-		if(tfp->flag & TFF_VISIBLE) {
+		if(tfp->flag & TFF_VISIBLE && FaceInView(renderer, *fp_vertices)) {
 
 			rend.current_index = f;
 
@@ -526,6 +548,9 @@ void GEOMETRY_CALL V1Face_OSV_Render(struct br_geometry *self, struct br_rendere
 	 * Go through each face in loop
 	 */
 	for(f=0; f < rend.nfaces; f++,fp_vertices++, fp_edges++, fp_eqn++, tfp++) {
+
+		if(!FaceInView(renderer, *fp_vertices))
+			continue;
 
 		rend.current_index = f;
 
