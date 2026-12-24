@@ -1110,6 +1110,14 @@ static void ARBITRARY_SETUP()
     MULTIPLY_UP_V_BY_STRIDE(fp_conv_d);
     CREATE_CARRY_VERSIONS();
     WRAP_SETUP();
+    // The start values are fractions below 1, but multiplying them by the size of the texture rounds: just below 1 becomes the whole size, one row (or
+    // column) past the end. The renderers wrap after every step, but not before the first pixel, so the first row was read from behind the texture.
+    if(workspaceA.sv >= workspaceA.vUpperBound) {
+        workspaceA.sv -= work.texture.size;
+    }
+    if((int32_t)workspaceA.su >= workspaceA.uUpperBound) {
+        workspaceA.su -= workspaceA.uUpperBound;
+    }
     // RESTORE_FPU
 }
 
