@@ -140,6 +140,7 @@ add_library(pentprim
 	fti8_pip.c
 	fti8pizp.c
 	zb8awtm.c
+	zb8p2.h
 	zb8p2unl.c
 	zb8p2lit.c
 	fti8_piz.c
@@ -180,6 +181,8 @@ endif()
 
 if(NOT MSVC)
 	target_compile_options(pentprim PRIVATE -fno-strict-aliasing)
+	# The triangle setup rounds after every operation, like the original: no fused multiply-add
+	target_compile_options(pentprim PRIVATE -ffp-contract=off)
 endif()
 
 add_library(BRender::Drivers::SoftPrim ALIAS pentprim)
