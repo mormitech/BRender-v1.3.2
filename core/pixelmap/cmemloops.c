@@ -252,6 +252,13 @@ void _MemRectFill_A(char *dest,
 
     const br_uint_32 linediff = pwidth * bpp;
     br_uint_32 w;
+
+    /* A row at a time: the depth buffer is cleared this way for every view of every frame */
+    if(bpp == 1 || (bpp == 2 && (colour & 0xFF) == ((colour >> 8) & 0xFF))) {
+        for(; pheight-- > 0; dest += d_stride)
+            memset(dest, (int)(colour & 0xFF), linediff);
+        return;
+    }
     d_stride -= linediff;
 
     for(; pheight-- > 0; dest += d_stride) {
